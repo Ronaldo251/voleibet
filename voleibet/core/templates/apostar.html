@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        
+        <div class="card shadow-lg">
+            <div class="card-header bg-primary text-white text-center">
+                <h5 class="mb-0">🏆 {{ partida.nome }}</h5>
+                <small>{{ partida.data_jogo|date:"d/m/Y - H:i" }}</small>
+            </div>
+
+            <div class="card-body">
+                <div class="row text-center mb-4 align-items-center">
+                    <div class="col">
+                        <h4 class="fw-bold">{{ partida.time_a }}</h4>
+                        <span class="badge bg-success fs-6">Odd: {{ partida.odd_a }}</span>
+                    </div>
+                    <div class="col-1">
+                        <span class="text-muted">X</span>
+                    </div>
+                    <div class="col">
+                        <h4 class="fw-bold">{{ partida.time_b }}</h4>
+                        <span class="badge bg-danger fs-6">Odd: {{ partida.odd_b }}</span>
+                    </div>
+                </div>
+
+                <hr>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Quem vai ganhar?</label>
+                        <select name="time" class="form-select form-select-lg" required>
+                            <option value="" selected disabled>-- Selecione o Vencedor --</option>
+                            <option value="A">Apostar em {{ partida.time_a }} (Retorno: x{{ partida.odd_a }})</option>
+                            <option value="B">Apostar em {{ partida.time_b }} (Retorno: x{{ partida.odd_b }})</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Quanto você quer apostar?</label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text">$</span>
+                            <input type="number" name="valor" class="form-control" 
+                                   placeholder="0.00" min="1" step="0.01" max="{{ user.perfil.saldo }}" required>
+                        </div>
+                        <div class="form-text text-end">
+                            Seu saldo atual: <strong>$ {{ user.perfil.saldo }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg">✅ Confirmar Aposta</button>
+                        <a href="{% url 'lista_jogos' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-muted text-center sm">
+                <small>⚠️ Lembre-se: As odds podem mudar conforme novos amigos apostam!</small>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

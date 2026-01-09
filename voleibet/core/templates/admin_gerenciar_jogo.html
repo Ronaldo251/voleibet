@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card bg-dark text-white mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-0">⚙️ Gerenciar: {{ partida.nome }}</h2>
+                <p class="mb-0">{{ partida.time_a }} vs {{ partida.time_b }} | {{ partida.data_jogo }}</p>
+            </div>
+            <a href="{% url 'lista_jogos' %}" class="btn btn-outline-light">Concluir e Voltar</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <strong>1º Passo: Nova Modalidade</strong>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">Ex: Vencedor da Partida, Quem marca primeiro...</p>
+                    <form method="post" action="{% url 'add_modalidade' partida.id %}">
+                        {% csrf_token %}
+                        {{ form_modalidade.as_p }}
+                        <button type="submit" class="btn btn-warning w-100">Criar Categoria</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <h4 class="mb-3">Categorias Ativas</h4>
+            
+            {% for modalidade in partida.modalidades.all %}
+                <div class="card mb-3 border-primary">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <strong>{{ modalidade.nome }}</strong>
+                        
+                        {% if modalidade.vencedora %}
+                            <span class="badge bg-success border border-white">✅ Encerrada: {{ modalidade.vencedora.descricao }}</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark">Em andamento</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body">
+                        {% if modalidade.vencedora %}
+                            <div class="alert alert-success">
+                                Pagamentos realizados. Vencedor: <strong>{{ modalidade.vencedora.descricao }}</strong>.
+                            </div>
+                        {% else %}
+                        
+                            <ul class="list-group list-group-flush mb-3">
+                                {% for opcao in modalidade.opcoes.all %}
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        {{ opcao.descricao }}
+                                        <span>
+                                            Odd: <strong>{{ opcao.odd_atual }}</strong> | 
+                                            Apostado: ${{ opcao.total_na_opcao }}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+
+                            <hr>
+
+                            <div class="row">
+                                <div class="col-md-6 border-end">
+                                    <h6 class="text-muted">Adicionar Opção</h6>
+                                    <form method="post" action="{% url 'add_opcao' modalidade.id %}" class="d-flex gap-2">
+                                        {% csrf_token %}
+                                        <input type="text" name="descricao" class="form-control form-control-sm" placeholder="Nova opção..." required>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Add</button>
+                                    </form>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <h6 class="text-danger">Encerrar e Pagar</h6>
+                                    <form method="post" action="{% url 'encerrar_modalidade' modalidade.id %}" onsubmit="return confirm('Tem certeza? Isso vai distribuir o dinheiro e não pode ser desfeito!');">
+                                        {% csrf_token %}
+                                        <div class="input-group input-group-sm">
+                                            <select name="vencedora" class="form-select" required>
+                                                <option value="" selected disabled>Quem ganhou?</option>
+                                                {% for opcao in modalidade.opcoes.all %}
+                                                    <option value="{{ opcao.id }}">{{ opcao.descricao }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit" class="btn btn-danger">Finalizar</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="alert alert-info">
+                    Nenhuma modalidade criada. Use o formulário ao lado para começar.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

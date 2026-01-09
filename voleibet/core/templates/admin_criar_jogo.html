@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <strong>👑 Criar Nova Partida</strong>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="btn btn-success w-100">Publicar Jogo</button>
+                </form>
+            </div>
+        </div>
+        <a href="{% url 'lista_jogos' %}" class="btn btn-link mt-3">Voltar</a>
+    </div>
+</div>
+{% endblock %}

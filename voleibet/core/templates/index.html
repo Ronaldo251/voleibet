@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h3 class="mb-3">🔥 Próximos Jogos</h3>
+        
+        {% for jogo in jogos %}
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>{{ jogo.nome }}</strong>
+                <small class="text-muted">{{ jogo.data_jogo|date:"d/m - H:i" }}</small>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title text-center text-primary">{{ jogo.time_a }} x {{ jogo.time_b }}</h5>
+                
+                <p class="text-center text-muted sm">
+                    {% if jogo.modalidades.count > 0 %}
+                        {{ jogo.modalidades.count }} modalidades de aposta
+                    {% else %}
+                        <span class="text-warning">⚠️ Nenhuma modalidade cadastrada</span>
+                    {% endif %}
+                </p>
+                
+                {% if user.is_superuser %}
+                    <div class="d-grid gap-2 mb-3">
+                        <a href="{% url 'gerenciar_partida' jogo.id %}" class="btn btn-warning text-dark">
+                            ⚙️ Área Admin: Editar Modalidades
+                        </a>
+                    </div>
+                {% endif %}
+                <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalAposta{{ jogo.id }}">
+                    Ver Opções de Aposta
+                </button>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modalAposta{{ jogo.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg"> <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">{{ jogo.time_a }} x {{ jogo.time_b }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    
+                    <div class="modal-body">
+                        <p class="text-end">Seu saldo: <strong>$ {{ user.perfil.saldo }}</strong></p>
+
+                        <div class="accordion" id="accordion{{ jogo.id }}">
+                            {% for modalidade in jogo.modalidades.all %}
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ modalidade.id }}">
+                                        
+                                        <span class="fw-bold me-2">{{ modalidade.nome }}</span>
+                                        
+                                        <div class="ms-auto d-flex align-items-center flex-wrap justify-content-end gap-1 me-2">
+                                            
+                                            {% for opcao in modalidade.opcoes.all %}
+                                                <span class="badge bg-light text-dark border" title="{{ opcao.descricao }}">
+                                                    <span class="text-muted small">{{ opcao.descricao|truncatechars:10 }}:</span> 
+                                                    <span class="fw-bold text-success">{{ opcao.odd_atual }}</span>
+                                                </span>
+                                            {% endfor %}
+
+                                            <span class="badge bg-secondary">Pool: ${{ modalidade.total_apostado }}</span>
+                                        </div>
+
+                                    </button>
+                                </h2>
+                                <div id="collapse{{ modalidade.id }}" class="accordion-collapse collapse" data-bs-parent="#accordion{{ jogo.id }}">
+                                    <div class="accordion-body">
+                                        
+                                        <form method="post" action="{% url 'fazer_aposta' jogo.id %}" class="row g-3 align-items-end">
+                                            {% csrf_token %}
+                                            
+                                            <div class="col-md-7">
+                                                <label class="form-label">Escolha seu palpite:</label>
+                                                <select name="opcao_id" class="form-select" required>
+                                                    <option value="" selected disabled>Selecione...</option>
+                                                    {% for opcao in modalidade.opcoes.all %}
+                                                        <option value="{{ opcao.id }}">
+                                                            {{ opcao.descricao }} (Odd Atual: {{ opcao.odd_atual }})
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+
+                                            <div class="col-md-3">
+                                                <label class="form-label">Valor ($)</label>
+                                                <input type="number" name="valor" class="form-control" min="1" step="0.01" max="{{ user.perfil.saldo }}" required>
+                                            </div>
+
+                                            <div class="col-md-2">
+                                                <button type="submit" class="btn btn-success w-100">Apostar</button>
+                                            </div>
+                                        </form>
+
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                                <p class="text-center p-3">O administrador ainda não criou modalidades para este jogo.</p>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+            <div class="alert alert-info">Nenhum jogo cadastrado.</div>
+        {% endfor %}
+    </div>
+
+    <div class="col-md-4">
+        <h4 class="mb-3">Suas Apostas Ativas</h4>
+        <ul class="list-group">
+            {% for aposta in minhas_apostas %}
+                {% if not aposta.cancelada %}
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="text-truncate" style="max-width: 150px;">{{ aposta.opcao.modalidade.partida.nome }}</strong>
+                        <span class="badge bg-primary">${{ aposta.valor }}</span>
+                    </div>
+                    
+                    <div class="small text-muted mb-1">
+                        {{ aposta.opcao.modalidade.nome }}: 
+                        <span class="text-dark fw-bold">{{ aposta.opcao.descricao }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between small mb-2 p-1 bg-light rounded border-start border-4 border-success">
+                        <span class="text-muted ps-1">Possível Retorno:</span>
+                        <strong class="text-success me-1">$ {{ aposta.retorno_estimado }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <div>
+                            <small class="d-block text-secondary" style="font-size: 0.7rem;">Cashout agora:</small>
+                            <strong class="text-danger" style="font-size: 0.9rem;">${{ aposta.valor_reembolso }}</strong>
+                        </div>
+                        
+                        <button class="btn btn-sm btn-outline-danger py-0" style="font-size: 0.8rem;" data-bs-toggle="modal" data-bs-target="#modalCancel{{ aposta.id }}">
+                            Cancelar
+                        </button>
+                    </div>
+                </li>
+
+                <div class="modal fade" id="modalCancel{{ aposta.id }}" tabindex="-1">
+                    <div class="modal-dialog modal-sm">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h6 class="modal-title">Confirmar Cancelamento</h6>
+                            </div>
+                            <div class="modal-body text-center">
+                                <p>Valor Apostado: <strong>${{ aposta.valor }}</strong></p>
+                                <p>Valor a Receber: <strong class="text-danger">${{ aposta.valor_reembolso }}</strong></p>
+                                <small class="text-muted">A diferença fica para a casa como taxa administrativa.</small>
+                            </div>
+                            <div class="modal-footer justify-content-center">
+                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Voltar</button>
+                                <a href="{% url 'cancelar_aposta' aposta.id %}" class="btn btn-danger btn-sm">Confirmar e Perder Créditos</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% endif %}
+            {% empty %}
+                <li class="list-group-item text-muted">Você não tem apostas ativas.</li>
+            {% endfor %}
+        </ul>
+        
+        <div class="mt-3 text-center">
+            <small class="text-muted">Apostas canceladas ou finalizadas não aparecem aqui.</small>
+        </div>
+    </div>
+</div>
+{% endblock %}
